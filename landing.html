@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maestro — AI-ассистент для ведущих и организаторов</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0b0c11;
+  --surface:rgba(255,255,255,.038);
+  --surface-h:rgba(255,255,255,.065);
+  --border:rgba(255,255,255,.08);
+  --border-h:rgba(255,255,255,.16);
+  --accent:#4d8fff;
+  --accent-dim:rgba(77,143,255,.12);
+  --accent-glow:rgba(77,143,255,.3);
+  --violet:#7c5cfc;
+  --violet-dim:rgba(124,92,252,.12);
+  --green:#22c55e;
+  --red:#ef4444;
+  --text:#e8eaf4;
+  --text2:rgba(232,234,244,.52);
+  --text3:rgba(232,234,244,.28);
+  --r:18px;
+  --t:.25s cubic-bezier(.4,0,.2,1)
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;font-size:16px;line-height:1.6;overflow-x:hidden}
+
+/* BG */
+.bg-fx{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.orb{position:absolute;border-radius:50%;filter:blur(110px);opacity:.17}
+.orb1{width:650px;height:650px;background:#4d8fff;top:-180px;left:-120px;animation:o1 14s ease-in-out infinite}
+.orb2{width:550px;height:550px;background:#7c5cfc;bottom:-180px;right:-120px;animation:o2 17s ease-in-out infinite}
+.orb3{width:350px;height:350px;background:#4d8fff;top:45%;right:18%;opacity:.07;animation:o3 11s ease-in-out infinite}
+@keyframes o1{0%,100%{transform:translate(0,0)}50%{transform:translate(55px,35px)}}
+@keyframes o2{0%,100%{transform:translate(0,0)}50%{transform:translate(-45px,-28px)}}
+@keyframes o3{0%,100%{transform:translate(0,0)}33%{transform:translate(35px,-28px)}66%{transform:translate(-28px,18px)}}
+.bg-grid{position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(255,255,255,.016) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.016) 1px,transparent 1px);
+  background-size:56px 56px}
+
+/* CONTAINER */
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px;position:relative;z-index:1}
+section{position:relative;z-index:1}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);background:rgba(11,12,17,.78);border-bottom:1px solid var(--border)}
+.nav-inner{display:flex;align-items:center;justify-content:space-between;height:60px;max-width:1120px;margin:0 auto;padding:0 24px}
+.logo{font-size:18px;font-weight:700;letter-spacing:-.02em;color:var(--text);text-decoration:none;display:flex;align-items:center;gap:9px}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.nav-links{display:flex;align-items:center;gap:28px;list-style:none}
+.nav-links a{font-size:14px;color:var(--text2);text-decoration:none;transition:color var(--t)}
+.nav-links a:hover{color:var(--text)}
+.nav-cta{background:var(--accent)!important;color:#fff!important;padding:8px 20px;border-radius:100px;font-weight:600!important;transition:box-shadow var(--t),transform var(--t)!important}
+.nav-cta:hover{box-shadow:0 4px 20px var(--accent-glow)!important;transform:translateY(-1px);color:#fff!important}
+
+/* BUTTONS */
+.btn-p{display:inline-flex;align-items:center;gap:8px;padding:14px 28px;border-radius:100px;background:var(--accent);color:#fff;font-size:15px;font-weight:600;text-decoration:none;border:none;cursor:pointer;transition:transform var(--t),box-shadow var(--t);box-shadow:0 4px 20px var(--accent-glow)}
+.btn-p:hover{transform:translateY(-2px);box-shadow:0 8px 32px var(--accent-glow)}
+.btn-s{display:inline-flex;align-items:center;gap:8px;padding:14px 28px;border-radius:100px;background:transparent;color:var(--text);font-size:15px;font-weight:500;text-decoration:none;border:1px solid var(--border-h);cursor:pointer;transition:all var(--t)}
+.btn-s:hover{background:var(--surface-h);border-color:rgba(255,255,255,.25)}
+
+/* LABELS */
+.lbl{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:16px;padding:5px 14px;background:var(--accent-dim);border-radius:100px;border:1px solid rgba(77,143,255,.2)}
+.sec-title{font-size:clamp(28px,4vw,44px);font-weight:700;letter-spacing:-.03em;line-height:1.12;margin-bottom:16px}
+.sec-sub{font-size:17px;color:var(--text2);line-height:1.65;max-width:560px}
+
+/* GLASS */
+.glass{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:all var(--t)}
+.glass:hover{background:var(--surface-h);border-color:var(--border-h);transform:translateY(-4px);box-shadow:0 16px 48px rgba(0,0,0,.4)}
+
+/* ── HERO ── */
+#hero{min-height:100vh;display:flex;align-items:center;padding:100px 0 80px}
+.hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;width:100%}
+.hero-badge{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--text2);background:var(--surface);border:1px solid var(--border);border-radius:100px;padding:6px 14px;margin-bottom:22px}
+.hero-badge-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);animation:blink 2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+.hero-title{font-size:clamp(36px,5.2vw,62px);font-weight:800;letter-spacing:-.04em;line-height:1.06;margin-bottom:20px}
+.hero-title .ac{color:var(--accent)}
+.hero-sub{font-size:17px;color:var(--text2);line-height:1.65;margin-bottom:36px;max-width:460px}
+.hero-btns{display:flex;gap:14px;flex-wrap:wrap}
+.hero-stats{display:flex;gap:32px;margin-top:44px;padding-top:30px;border-top:1px solid var(--border)}
+.stat-num{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.stat-lbl{font-size:12px;color:var(--text3);margin-top:2px}
+
+/* Hero mockup */
+.hero-mock{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.09);border-radius:20px;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.07)}
+.mock-bar{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.02)}
+.mock-dots{display:flex;gap:6px}
+.mdot{width:10px;height:10px;border-radius:50%}
+.mdot-r{background:#ff5f57}.mdot-y{background:#febc2e}.mdot-g{background:#28c840}
+.mock-wt{font-size:12px;color:var(--text3);margin-left:4px}
+.mock-tabs{display:flex;padding:0 16px;border-bottom:1px solid rgba(255,255,255,.06)}
+.mtab{padding:10px 14px;font-size:13px;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
+.mtab.on{color:var(--accent);border-bottom-color:var(--accent)}
+.mock-body{padding:14px}
+.mev{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);margin-bottom:8px}
+.mev-ic{width:34px;height:34px;border-radius:9px;background:var(--accent-dim);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.mev-inf{flex:1;min-width:0}
+.mev-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mev-meta{font-size:11px;color:var(--text3);margin-top:2px}
+.mbadge{font-size:11px;font-weight:600;padding:3px 9px;border-radius:100px;flex-shrink:0}
+.mb-blue{background:var(--accent-dim);color:var(--accent)}
+.mb-green{background:rgba(34,197,94,.13);color:var(--green)}
+.mb-gray{background:rgba(255,255,255,.07);color:var(--text3)}
+.mock-ai{margin-top:10px;padding:13px;border-radius:11px;background:linear-gradient(135deg,rgba(77,143,255,.08),rgba(124,92,252,.08));border:1px solid rgba(77,143,255,.2)}
+.mock-ai-h{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--accent);margin-bottom:7px}
+.mock-ai-t{font-size:12px;color:var(--text2);line-height:1.5}
+
+/* ── FEATURES ── */
+#features{padding:120px 0}
+.feat-hd{margin-bottom:56px}
+.feat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+.feat-card{padding:36px;display:flex;flex-direction:column}
+.feat-ic{width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;margin-bottom:22px;background:var(--accent-dim);border:1px solid rgba(77,143,255,.2)}
+.feat-ic svg{width:24px;height:24px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.feat-title{font-size:19px;font-weight:700;letter-spacing:-.02em;margin-bottom:11px}
+.feat-desc{font-size:15px;color:var(--text2);line-height:1.6;flex:1;margin-bottom:22px}
+.feat-lnk{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--accent);text-decoration:none;transition:gap .2s}
+.feat-lnk:hover{gap:10px}
+
+/* ── HOW ── */
+#how{padding:120px 0;background:linear-gradient(to bottom,transparent,rgba(77,143,255,.025),transparent)}
+.how-hd{margin-bottom:72px}
+.timeline{position:relative;display:flex}
+.tl-line{position:absolute;top:27px;left:28px;right:28px;height:2px;background:linear-gradient(to right,var(--accent),var(--violet));opacity:.25}
+.tl-step{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 14px;position:relative}
+.step-num{width:54px;height:54px;border-radius:50%;background:var(--bg);border:2px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:var(--accent);margin-bottom:22px;position:relative;z-index:1;transition:all .3s;box-shadow:0 0 0 6px rgba(77,143,255,.07)}
+.tl-step:hover .step-num{background:var(--accent);color:#fff;box-shadow:0 0 0 8px rgba(77,143,255,.14),0 4px 20px var(--accent-glow)}
+.step-title{font-size:15px;font-weight:600;letter-spacing:-.01em;margin-bottom:7px}
+.step-desc{font-size:13px;color:var(--text3);line-height:1.5}
+
+/* ── WHY ── */
+#why{padding:120px 0}
+.why-grid{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center}
+.why-pt{display:flex;align-items:flex-start;gap:15px;padding:18px 0;border-bottom:1px solid var(--border)}
+.why-pt:last-child{border-bottom:none}
+.why-chk{width:22px;height:22px;border-radius:50%;background:rgba(34,197,94,.13);border:1px solid rgba(34,197,94,.3);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:3px}
+.why-txt{font-size:16px;color:var(--text);line-height:1.5}
+.why-sub{font-size:13.5px;color:var(--text3);margin-top:4px}
+.why-vis{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:28px;box-shadow:0 16px 48px rgba(0,0,0,.3)}
+.why-vis-ttl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:18px}
+.cmp-row{display:flex;gap:12px;margin-bottom:12px}
+.cmp-col{flex:1;padding:15px;border-radius:11px}
+.cmp-bad{background:rgba(239,68,68,.05);border:1px solid rgba(239,68,68,.1)}
+.cmp-good{background:rgba(77,143,255,.06);border:1px solid rgba(77,143,255,.16)}
+.cmp-lbl{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:9px}
+.cmp-bad .cmp-lbl{color:rgba(239,68,68,.65)}
+.cmp-good .cmp-lbl{color:var(--accent)}
+.cmp-item{font-size:12.5px;color:var(--text2);padding:3px 0;display:flex;align-items:center;gap:8px}
+.cmp-item::before{content:'';width:4px;height:4px;border-radius:50%;flex-shrink:0}
+.cmp-bad .cmp-item::before{background:rgba(239,68,68,.5)}
+.cmp-good .cmp-item::before{background:var(--accent)}
+
+/* ── DASHBOARD ── */
+#dashboard{padding:120px 0;background:linear-gradient(to bottom,transparent,rgba(124,92,252,.025),transparent)}
+.dash-hd{margin-bottom:60px;text-align:center}
+.dash-hd .sec-sub{margin:0 auto}
+.dash-mock{background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.08);border-radius:22px;overflow:hidden;box-shadow:0 28px 90px rgba(0,0,0,.6)}
+.db-bar{display:flex;align-items:center;padding:13px 18px;border-bottom:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.02);gap:12px}
+.db-dots{display:flex;gap:6px}
+.db-ttl{font-size:12px;font-weight:600;color:var(--text3)}
+.db-body{display:grid;grid-template-columns:220px 1fr}
+.db-side{border-right:1px solid rgba(255,255,255,.05);padding:14px}
+.db-side-sec{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);padding:6px 8px;margin-bottom:3px}
+.db-ni{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;font-size:13px;color:var(--text2);cursor:pointer;transition:all .2s;margin-bottom:2px}
+.db-ni.on{background:rgba(77,143,255,.1);color:var(--text)}
+.db-ni-dot{width:7px;height:7px;border-radius:50%}
+.db-main{padding:18px}
+.db-mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.db-mttl{font-size:16px;font-weight:700;letter-spacing:-.02em}
+.db-add{display:flex;align-items:center;gap:5px;padding:6px 13px;border-radius:7px;background:var(--accent);color:#fff;font-size:12px;font-weight:600;cursor:pointer}
+.db-row{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:9px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05);margin-bottom:7px}
+.db-ric{width:32px;height:32px;border-radius:8px;background:var(--accent-dim);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.db-rname{font-size:13px;font-weight:600}
+.db-rmeta{font-size:11px;color:var(--text3);margin-top:1px}
+.db-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.db-price{font-size:13px;font-weight:700}
+.db-ai{margin-top:14px;padding:13px;border-radius:11px;background:linear-gradient(135deg,rgba(77,143,255,.07),rgba(124,92,252,.07));border:1px solid rgba(77,143,255,.18);display:flex;align-items:flex-start;gap:11px}
+.db-ai-ic{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,var(--accent),var(--violet));display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:11px}
+.db-ai-lbl{font-size:11px;font-weight:700;color:var(--accent);margin-bottom:3px}
+.db-ai-txt{font-size:12px;color:var(--text2);line-height:1.5}
+
+/* ── AUDIENCE ── */
+#audience{padding:120px 0}
+.aud-hd{margin-bottom:52px}
+.aud-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.aud-card{padding:38px 30px;text-align:center}
+.aud-em{font-size:42px;display:block;margin-bottom:18px}
+.aud-title{font-size:19px;font-weight:700;letter-spacing:-.02em;margin-bottom:11px}
+.aud-desc{font-size:15px;color:var(--text2);line-height:1.6}
+
+/* ── EXAMPLES ── */
+#examples{padding:120px 0;background:linear-gradient(to bottom,transparent,rgba(77,143,255,.018),transparent)}
+.ex-hd{margin-bottom:60px}
+.ex-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.chat-win{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.chat-hd{padding:13px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.02)}
+.chat-hd-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 5px var(--accent);animation:blink 2s ease-in-out infinite}
+.chat-hd-ttl{font-size:13px;font-weight:600;color:var(--text2)}
+.chat-body{padding:18px;display:flex;flex-direction:column;gap:13px}
+.chat-msg{display:flex;gap:11px;align-items:flex-start}
+.chat-av{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.av-u{background:rgba(255,255,255,.09);color:var(--text2)}
+.av-ai{background:linear-gradient(135deg,var(--accent),var(--violet));color:#fff}
+.bubble{max-width:calc(100% - 39px);padding:11px 14px;border-radius:13px;font-size:14px;line-height:1.55}
+.b-u{background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:4px 13px 13px 13px}
+.b-ai{background:linear-gradient(135deg,rgba(77,143,255,.1),rgba(124,92,252,.1));border:1px solid rgba(77,143,255,.2);border-radius:13px 4px 13px 13px}
+.chat-tag{display:inline-flex;padding:3px 9px;border-radius:100px;font-size:11px;font-weight:600;background:var(--accent-dim);color:var(--accent);margin-top:7px;margin-right:3px}
+
+/* ── CTA ── */
+#cta{padding:140px 0;text-align:center}
+.cta-glow{position:absolute;width:600px;height:280px;background:radial-gradient(ellipse,rgba(77,143,255,.1),transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none}
+.cta-title{font-size:clamp(34px,5vw,60px);font-weight:800;letter-spacing:-.04em;line-height:1.07;margin-bottom:20px;position:relative}
+.cta-sub{font-size:18px;color:var(--text2);line-height:1.65;max-width:480px;margin:0 auto 40px}
+.cta-btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.cta-note{font-size:13px;color:var(--text3);margin-top:18px}
+
+/* ── FOOTER ── */
+footer{border-top:1px solid var(--border);padding:40px 0}
+.ft-inner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px}
+.ft-logo{font-size:15px;font-weight:700;color:var(--text2);text-decoration:none;display:flex;align-items:center;gap:8px}
+.ft-links{display:flex;gap:26px;flex-wrap:wrap}
+.ft-links a{font-size:13.5px;color:var(--text3);text-decoration:none;transition:color .2s}
+.ft-links a:hover{color:var(--text2)}
+.ft-copy{font-size:12.5px;color:var(--text3)}
+
+/* SCROLL REVEAL */
+.rv{opacity:0;transform:translateY(26px);transition:opacity .65s ease,transform .65s ease}
+.rv.vis{opacity:1;transform:translateY(0)}
+.d1{transition-delay:.08s}.d2{transition-delay:.16s}.d3{transition-delay:.24s}.d4{transition-delay:.32s}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;backdrop-filter:blur(8px);align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#13141b;border:1px solid var(--border-h);border-radius:24px;padding:48px;max-width:400px;width:90%;text-align:center;box-shadow:0 32px 80px rgba(0,0,0,.6)}
+.modal-ic{font-size:40px;margin-bottom:18px}
+.modal-title{font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:10px}
+.modal-sub{font-size:15px;color:var(--text2);line-height:1.6;margin-bottom:28px}
+.modal-close{padding:12px 28px;border-radius:100px;background:var(--surface-h);border:1px solid var(--border-h);color:var(--text);font-size:14px;font-weight:600;cursor:pointer;transition:all var(--t)}
+.modal-close:hover{background:rgba(255,255,255,.1)}
+
+/* MOBILE */
+@media(max-width:900px){
+  .hero-grid{grid-template-columns:1fr;gap:40px}
+  .feat-grid{grid-template-columns:1fr}
+  .timeline{flex-direction:column;gap:0}
+  .tl-line{display:none}
+  .tl-step{flex-direction:row;text-align:left;align-items:flex-start;padding:0 0 28px;gap:18px}
+  .step-num{margin-bottom:0;flex-shrink:0}
+  .why-grid{grid-template-columns:1fr;gap:44px}
+  .aud-grid{grid-template-columns:1fr}
+  .ex-grid{grid-template-columns:1fr}
+  .db-body{grid-template-columns:1fr}
+  .db-side{display:none}
+  .nav-links{display:none}
+  .hero-stats{gap:20px}
+  .ft-inner{flex-direction:column;align-items:flex-start}
+  .cmp-row{flex-direction:column}
+}
+@media(max-width:600px){
+  .hero-btns,.cta-btns{flex-direction:column}
+  .hero-btns .btn-p,.hero-btns .btn-s,.cta-btns .btn-p,.cta-btns .btn-s{width:100%;justify-content:center}
+}
+</style>
+</head>
+<body>
+
+<div class="bg-fx">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+<div class="bg-grid"></div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-ic" id="modal-ic">🚀</div>
+    <div class="modal-title" id="modal-title">Скоро</div>
+    <div class="modal-sub" id="modal-sub">Этот раздел находится в разработке. Оставьте заявку — мы сообщим о запуске.</div>
+    <button class="modal-close" onclick="closeModal()">Закрыть</button>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <a href="#" class="logo">
+      <div class="logo-dot"></div>
+      Maestro
+    </a>
+    <ul class="nav-links">
+      <li><a href="#features">Возможности</a></li>
+      <li><a href="#how">Как работает</a></li>
+      <li><a href="#examples">Демо</a></li>
+      <li><a href="#cta" class="nav-cta">Попробовать</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- ── 1. HERO ── -->
+<section id="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+
+      <div class="hero-left">
+        <div class="hero-badge">
+          <div class="hero-badge-dot"></div>
+          AI-ассистент для event-индустрии
+        </div>
+        <h1 class="hero-title">
+          AI, который помогает<br>ведущему <span class="ac">зарабатывать</span>
+        </h1>
+        <p class="hero-sub">
+          Сценарии, сметы, упаковка предложений, база клиентов и автоматический контент — в одном профессиональном инструменте.
+        </p>
+        <div class="hero-btns">
+          <a href="#" class="btn-p" onclick="openModal('🔥','Попробовать бесплатно','Регистрация откроется совсем скоро. Оставьте заявку — вы будете первым.');return false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            Попробовать бесплатно
+          </a>
+          <a href="#examples" class="btn-s">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+            Посмотреть демо
+          </a>
+        </div>
+        <div class="hero-stats">
+          <div>
+            <div class="stat-num">5 мин</div>
+            <div class="stat-lbl">на готовую смету</div>
+          </div>
+          <div>
+            <div class="stat-num">×2.3</div>
+            <div class="stat-lbl">быстрее подготовка</div>
+          </div>
+          <div>
+            <div class="stat-num">100%</div>
+            <div class="stat-lbl">под event-индустрию</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-right">
+        <div class="hero-mock">
+          <div class="mock-bar">
+            <div class="mock-dots"><div class="mdot mdot-r"></div><div class="mdot mdot-y"></div><div class="mdot mdot-g"></div></div>
+            <span class="mock-wt">Maestro — Мои мероприятия</span>
+          </div>
+          <div class="mock-tabs">
+            <div class="mtab on">Мероприятия</div>
+            <div class="mtab">Клиенты</div>
+            <div class="mtab">Контент</div>
+          </div>
+          <div class="mock-body">
+            <div class="mev">
+              <div class="mev-ic">🏢</div>
+              <div class="mev-inf">
+                <div class="mev-name">Корпоратив «Сталь-Групп»</div>
+                <div class="mev-meta">15 марта · 70 чел · Хабаровск</div>
+              </div>
+              <div class="mbadge mb-blue">В работе</div>
+            </div>
+            <div class="mev">
+              <div class="mev-ic">💍</div>
+              <div class="mev-inf">
+                <div class="mev-name">Свадьба Иван & Мария</div>
+                <div class="mev-meta">22 марта · 120 чел · 95 000 ₽</div>
+              </div>
+              <div class="mbadge mb-green">Подтверждено</div>
+            </div>
+            <div class="mev">
+              <div class="mev-ic">🎓</div>
+              <div class="mev-inf">
+                <div class="mev-name">Деловой форум «Восток»</div>
+                <div class="mev-meta">5 апреля · 200 чел</div>
+              </div>
+              <div class="mbadge mb-gray">Переговоры</div>
+            </div>
+            <div class="mock-ai">
+              <div class="mock-ai-h">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="var(--accent)"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                AI-ассистент
+              </div>
+              <div class="mock-ai-t">Для корпоратива «Сталь-Групп» рекомендую добавить командный интерактив. Смета готова — хочешь упаковать предложение для клиента?</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── 2. FEATURES ── -->
+<section id="features">
+  <div class="wrap">
+    <div class="feat-hd rv">
+      <div class="lbl">Возможности</div>
+      <h2 class="sec-title">Всё, что нужно ведущему —<br>в одном месте</h2>
+    </div>
+    <div class="feat-grid">
+
+      <div class="feat-card glass rv d1">
+        <div class="feat-ic">
+          <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20A10 10 0 0012 2z"/><path d="M8 12h8M12 8v8"/></svg>
+        </div>
+        <div class="feat-title">🎤 Собрать мероприятие</div>
+        <div class="feat-desc">Создай структуру мероприятия, получи идеи, смету и рекомендации за пару минут. AI знает, что работает в event-индустрии.</div>
+        <a href="/build-event" class="feat-lnk" onclick="openModal('🎤','Собрать мероприятие','Создавайте структуру, сценарий и смету мероприятия за считанные минуты. Раздел скоро откроется.');return false">
+          → Открыть
+        </a>
+      </div>
+
+      <div class="feat-card glass rv d2">
+        <div class="feat-ic">
+          <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        </div>
+        <div class="feat-title">💰 Продать клиенту</div>
+        <div class="feat-desc">AI упакует концепцию мероприятия и красиво опишет интерактивы понятным клиенту языком. Продавайте дороже и убедительнее.</div>
+        <a href="/sell-event" class="feat-lnk" onclick="openModal('💰','Продать клиенту','Автоматическая упаковка предложений и концепций для клиентов. Раздел скоро откроется.');return false">
+          → Открыть
+        </a>
+      </div>
+
+      <div class="feat-card glass rv d3">
+        <div class="feat-ic">
+          <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        </div>
+        <div class="feat-title">📂 Клиенты и мероприятия</div>
+        <div class="feat-desc">Храни проекты, контакты и получай напоминания, когда пора вернуть клиента. Никаких потерянных договорённостей.</div>
+        <a href="/clients" class="feat-lnk" onclick="openModal('📂','База клиентов','Управление проектами, контактами и автоматические напоминания. Раздел скоро откроется.');return false">
+          → Открыть
+        </a>
+      </div>
+
+      <div class="feat-card glass rv d4">
+        <div class="feat-ic">
+          <svg viewBox="0 0 24 24"><path d="M12 2l2 7h7l-5.5 4 2 7L12 16l-5.5 4 2-7L3 9h7z"/></svg>
+        </div>
+        <div class="feat-title">✨ Авто-контент</div>
+        <div class="feat-desc">Превращай мероприятие в пост, кейс или карусель для соцсетей автоматически. Работай один раз — публикуй везде.</div>
+        <a href="/content" class="feat-lnk" onclick="openModal('✨','Авто-контент','Автоматическое создание постов, кейсов и контента для соцсетей. Раздел скоро откроется.');return false">
+          → Открыть
+        </a>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── 3. HOW ── -->
+<section id="how">
+  <div class="wrap">
+    <div class="how-hd rv">
+      <div class="lbl">Как работает</div>
+      <h2 class="sec-title">Пять шагов от заявки<br>до следующего клиента</h2>
+    </div>
+    <div class="timeline">
+      <div class="tl-line"></div>
+      <div class="tl-step rv d1">
+        <div class="step-num">1</div>
+        <div>
+          <div class="step-title">Создай мероприятие</div>
+          <div class="step-desc">Заполни основные параметры — формат, аудитория, бюджет</div>
+        </div>
+      </div>
+      <div class="tl-step rv d2">
+        <div class="step-num">2</div>
+        <div>
+          <div class="step-title">AI соберёт структуру</div>
+          <div class="step-desc">Сценарий, тайминг и смета за пару минут</div>
+        </div>
+      </div>
+      <div class="tl-step rv d3">
+        <div class="step-num">3</div>
+        <div>
+          <div class="step-title">Подготовь предложение</div>
+          <div class="step-desc">Красивый документ для клиента одной кнопкой</div>
+        </div>
+      </div>
+      <div class="tl-step rv d4">
+        <div class="step-num">4</div>
+        <div>
+          <div class="step-title">Проведи и сохрани кейс</div>
+          <div class="step-desc">Мероприятие превращается в портфолио автоматически</div>
+        </div>
+      </div>
+      <div class="tl-step rv" style="transition-delay:.4s">
+        <div class="step-num">5</div>
+        <div>
+          <div class="step-title">Верни клиента</div>
+          <div class="step-desc">Напоминания в нужный момент — без ручных заметок</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── 4. WHY ── -->
+<section id="why">
+  <div class="wrap">
+    <div class="why-grid">
+      <div>
+        <div class="lbl rv">Не просто ChatGPT</div>
+        <h2 class="sec-title rv">AI, который понимает<br>event-индустрию</h2>
+        <div class="why-pt rv d1">
+          <div class="why-chk">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div>
+            <div class="why-txt">Не даёт абстрактных советов</div>
+            <div class="why-sub">Отвечает конкретно под формат и аудиторию вашего мероприятия</div>
+          </div>
+        </div>
+        <div class="why-pt rv d2">
+          <div class="why-chk">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div>
+            <div class="why-txt">Помогает продавать дороже</div>
+            <div class="why-sub">Упаковывает идеи на языке клиента — не «ведущего»</div>
+          </div>
+        </div>
+        <div class="why-pt rv d3">
+          <div class="why-chk">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div>
+            <div class="why-txt">Помнит клиентов и проекты</div>
+            <div class="why-sub">История, заметки, статусы — в одной системе</div>
+          </div>
+        </div>
+        <div class="why-pt rv d4">
+          <div class="why-chk">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div>
+            <div class="why-txt">Превращает работу в систему</div>
+            <div class="why-sub">Меньше хаоса в голове — больше пространства для творчества</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="why-vis rv">
+        <div class="why-vis-ttl">Сравнение подходов</div>
+        <div class="cmp-row">
+          <div class="cmp-col cmp-bad">
+            <div class="cmp-lbl">ChatGPT</div>
+            <div class="cmp-item">Универсальные ответы</div>
+            <div class="cmp-item">Не знает event-специфику</div>
+            <div class="cmp-item">Нет памяти о клиентах</div>
+            <div class="cmp-item">Нет сметы и шаблонов</div>
+          </div>
+          <div class="cmp-col cmp-good">
+            <div class="cmp-lbl">Maestro</div>
+            <div class="cmp-item">Под ваш формат</div>
+            <div class="cmp-item">Знает event изнутри</div>
+            <div class="cmp-item">База клиентов и CRM</div>
+            <div class="cmp-item">Смета, сценарий, кейс</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── 5. DASHBOARD ── -->
+<section id="dashboard">
+  <div class="wrap">
+    <div class="dash-hd rv">
+      <div class="lbl">Интерфейс</div>
+      <h2 class="sec-title">Чисто. Быстро. Всё под рукой.</h2>
+      <p class="sec-sub">Никакого лишнего. Только то, что нужно ведущему для работы каждый день.</p>
+    </div>
+    <div class="dash-mock rv">
+      <div class="db-bar">
+        <div class="db-dots"><div class="mdot mdot-r"></div><div class="mdot mdot-y"></div><div class="mdot mdot-g"></div></div>
+        <div class="db-ttl">Maestro — Рабочий стол</div>
+      </div>
+      <div class="db-body">
+        <div class="db-side">
+          <div class="db-side-sec">Навигация</div>
+          <div class="db-ni on"><div class="db-ni-dot" style="background:var(--accent)"></div>Мероприятия</div>
+          <div class="db-ni"><div class="db-ni-dot" style="background:#7c5cfc"></div>Клиенты</div>
+          <div class="db-ni"><div class="db-ni-dot" style="background:#22c55e"></div>Контент</div>
+          <div class="db-ni"><div class="db-ni-dot" style="background:#f59e0b"></div>Финансы</div>
+          <div class="db-ni"><div class="db-ni-dot" style="background:var(--text3)"></div>Настройки</div>
+        </div>
+        <div class="db-main">
+          <div class="db-mh">
+            <div class="db-mttl">Ближайшие мероприятия</div>
+            <div class="db-add">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Создать
+            </div>
+          </div>
+          <div class="db-row">
+            <div class="db-ric">🏢</div>
+            <div><div class="db-rname">Корпоратив «Сталь-Групп»</div><div class="db-rmeta">15 марта · 70 чел · Хабаровск</div></div>
+            <div class="db-right"><div class="db-price">85 000 ₽</div><div class="mbadge mb-blue">В работе</div></div>
+          </div>
+          <div class="db-row">
+            <div class="db-ric">💍</div>
+            <div><div class="db-rname">Свадьба Иван & Мария</div><div class="db-rmeta">22 марта · 120 чел</div></div>
+            <div class="db-right"><div class="db-price">95 000 ₽</div><div class="mbadge mb-green">Подтверждено</div></div>
+          </div>
+          <div class="db-row">
+            <div class="db-ric">🎓</div>
+            <div><div class="db-rname">Деловой форум «Восток»</div><div class="db-rmeta">5 апреля · 200 чел</div></div>
+            <div class="db-right"><div class="db-price">120 000 ₽</div><div class="mbadge mb-gray">Переговоры</div></div>
+          </div>
+          <div class="db-ai">
+            <div class="db-ai-ic">✨</div>
+            <div>
+              <div class="db-ai-lbl">AI-подсказка</div>
+              <div class="db-ai-txt">Корпоратив «Сталь-Групп» через 3 дня. Смета готова, предложение ещё не отправлено. Хочешь упаковать и отправить клиенту?</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── 6. AUDIENCE ── -->
+<section id="audience">
+  <div class="wrap">
+    <div class="aud-hd rv">
+      <div class="lbl">Для кого</div>
+      <h2 class="sec-title">Инструмент для тех,<br>кто делает мероприятия</h2>
+    </div>
+    <div class="aud-grid">
+      <div class="aud-card glass rv d1">
+        <span class="aud-em">🎤</span>
+        <div class="aud-title">Ведущие</div>
+        <div class="aud-desc">Готовьтесь быстрее, продавайте дороже, ведите клиентскую базу без таблиц и заметок в телефоне.</div>
+      </div>
+      <div class="aud-card glass rv d2">
+        <span class="aud-em">🏢</span>
+        <div class="aud-title">Организаторы</div>
+        <div class="aud-desc">Систематизируйте проекты и клиентов. Держите всё в одном месте — без потерь и хаоса.</div>
+      </div>
+      <div class="aud-card glass rv d3">
+        <span class="aud-em">🚀</span>
+        <div class="aud-title">Начинающие</div>
+        <div class="aud-desc">Выглядите профессионально с первого дня. Не упускайте важных деталей — AI подскажет, что учесть.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── 7. EXAMPLES ── -->
+<section id="examples">
+  <div class="wrap">
+    <div class="ex-hd rv">
+      <div class="lbl">Демо</div>
+      <h2 class="sec-title">Посмотрите, как это работает</h2>
+      <p class="sec-sub">Реальные ответы ассистента на задачи ведущего.</p>
+    </div>
+    <div class="ex-grid">
+
+      <div class="chat-win rv d1">
+        <div class="chat-hd">
+          <div class="chat-hd-dot"></div>
+          <div class="chat-hd-ttl">Maestro AI · Собрать мероприятие</div>
+        </div>
+        <div class="chat-body">
+          <div class="chat-msg">
+            <div class="chat-av av-u">А</div>
+            <div class="bubble b-u">Корпоратив строительной компании, 70 человек, нужен современный интерактив</div>
+          </div>
+          <div class="chat-msg">
+            <div class="chat-av av-ai">M</div>
+            <div class="bubble b-ai">
+              Для такой аудитории рекомендую сделать акцент на командной динамике — быстрые форматы без долгих объяснений.<br><br>
+              <strong>Предлагаю структуру:</strong><br>
+              • Открытие: «Кто мы» — быстрое знакомство командами (10 мин)<br>
+              • Интерактив: «Строим вместе» — командный вызов по теме компании<br>
+              • Кульминация: награждение и общее фото<br><br>
+              Смету сгенерировать?
+              <br>
+              <span class="chat-tag">Командный</span>
+              <span class="chat-tag">70 чел</span>
+              <span class="chat-tag">Корпоратив</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-win rv d2">
+        <div class="chat-hd">
+          <div class="chat-hd-dot"></div>
+          <div class="chat-hd-ttl">Maestro AI · Упаковать для клиента</div>
+        </div>
+        <div class="chat-body">
+          <div class="chat-msg">
+            <div class="chat-av av-u">А</div>
+            <div class="bubble b-u">Нужно красиво описать конкурс «Угадай коллегу» для клиента</div>
+          </div>
+          <div class="chat-msg">
+            <div class="chat-av av-ai">M</div>
+            <div class="bubble b-ai">
+              <strong>«Угадай коллегу»</strong> — командный интерактив, который раскрывает людей с неожиданной стороны.<br><br>
+              Участники узнают друг друга через факты, истории и маленькие секреты — это создаёт живую атмосферу и сближает команду лучше любого тимбилдинга.<br><br>
+              Идеально подходит для аудитории, где все давно знакомы, но хочется нового уровня открытости.
+              <br>
+              <span class="chat-tag">Для клиента</span>
+              <span class="chat-tag">Упакованный текст</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── 8. CTA ── -->
+<section id="cta">
+  <div class="cta-glow"></div>
+  <div class="wrap">
+    <h2 class="cta-title rv">Перестань держать<br>всё в голове</h2>
+    <p class="cta-sub rv">Построй систему, которая помогает тебе зарабатывать на мероприятиях.</p>
+    <div class="cta-btns rv">
+      <a href="#" class="btn-p" onclick="openModal('🔥','Начать бесплатно','Регистрация откроется совсем скоро. Оставьте заявку в Telegram — вы будете первым.');return false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        Начать бесплатно
+      </a>
+      <a href="#examples" class="btn-s">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+        Посмотреть демо
+      </a>
+    </div>
+    <div class="cta-note rv">Бесплатный доступ на старте · Без кредитной карты</div>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <div class="wrap">
+    <div class="ft-inner">
+      <a href="#" class="ft-logo">
+        <div class="logo-dot"></div>
+        Maestro
+      </a>
+      <div class="ft-links">
+        <a href="#features">Возможности</a>
+        <a href="#examples">Демо</a>
+        <a href="https://t.me/Andrey_Voloshin" target="_blank">Telegram</a>
+        <a href="#" onclick="openModal('📄','Политика конфиденциальности','Документ находится в подготовке.');return false">Политика</a>
+        <a href="#" onclick="openModal('✉️','Контакты','Напишите нам в Telegram: @Andrey_Voloshin');return false">Контакты</a>
+      </div>
+      <div class="ft-copy">© 2025 Maestro</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// Scroll reveal
+const obs = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('vis'); obs.unobserve(e.target); } });
+}, { threshold: 0.12 });
+document.querySelectorAll('.rv').forEach(el => obs.observe(el));
+
+// Modal
+function openModal(ic, title, sub) {
+  document.getElementById('modal-ic').textContent = ic;
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-sub').textContent = sub;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+document.getElementById('modal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+// Mock tabs
+document.querySelectorAll('.mtab').forEach(tab => {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.mtab').forEach(t => t.classList.remove('on'));
+    this.classList.add('on');
+  });
+});
+
+// Hero reveal on load
+document.querySelector('.hero-left') && setTimeout(() => {
+  document.querySelector('.hero-left').style.opacity = '1';
+}, 100);
+</script>
+</body>
+</html>

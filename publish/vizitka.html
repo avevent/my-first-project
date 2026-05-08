@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Андрей Волошин — AI-интегратор</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #07090f;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      padding: 24px;
+      overflow-x: hidden;
+    }
+
+    .bg { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+    .orb {
+      position: absolute; border-radius: 50%;
+      filter: blur(90px); opacity: 0.3;
+    }
+    .orb-1 {
+      width: 560px; height: 560px;
+      background: radial-gradient(circle, #7c3aed, transparent 70%);
+      top: -140px; left: -140px;
+      animation: drift1 11s ease-in-out infinite;
+    }
+    .orb-2 {
+      width: 480px; height: 480px;
+      background: radial-gradient(circle, #2563eb, transparent 70%);
+      bottom: -120px; right: -120px;
+      animation: drift2 9s ease-in-out infinite;
+    }
+    .orb-3 {
+      width: 320px; height: 320px;
+      background: radial-gradient(circle, #06b6d4, transparent 70%);
+      top: 50%; left: 50%;
+      animation: drift3 13s ease-in-out infinite;
+    }
+    @keyframes drift1 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(40px, 30px); } }
+    @keyframes drift2 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-35px,-25px); } }
+    @keyframes drift3 {
+      0%,100% { transform: translate(-50%,-50%); }
+      33%      { transform: translate(calc(-50% + 50px), calc(-50% - 40px)); }
+      66%      { transform: translate(calc(-50% - 40px), calc(-50% + 35px)); }
+    }
+    .grid {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.022) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    .card {
+      position: relative; z-index: 1;
+      width: 100%; max-width: 460px;
+      padding: 52px 44px 48px;
+      border-radius: 28px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.08);
+      box-shadow: 0 0 0 1px rgba(255,255,255,.04), 0 24px 64px rgba(0,0,0,.6),
+                  inset 0 1px 0 rgba(255,255,255,.09);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      text-align: center;
+      animation: cardIn .7s cubic-bezier(.22,1,.36,1) both;
+    }
+    @keyframes cardIn { from { opacity:0; transform:translateY(32px); } to { opacity:1; transform:translateY(0); } }
+
+    .avatar-wrap { position: relative; width: 92px; height: 92px; margin: 0 auto 28px; }
+    .avatar-glow {
+      position: absolute; inset: -6px; border-radius: 50%;
+      background: linear-gradient(135deg, #7c3aed, #06b6d4);
+      filter: blur(14px); opacity: .55;
+      animation: pulseGlow 3s ease-in-out infinite;
+    }
+    @keyframes pulseGlow { 0%,100%{opacity:.55;transform:scale(1)} 50%{opacity:.8;transform:scale(1.08)} }
+    .avatar {
+      position: relative; width: 92px; height: 92px; border-radius: 50%;
+      background: linear-gradient(135deg, #7c3aed 0%, #2563eb 50%, #06b6d4 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 30px; font-weight: 800; color: #fff; letter-spacing: -1px;
+      border: 2px solid rgba(255,255,255,.15);
+    }
+
+    .name {
+      font-size: clamp(30px, 9vw, 46px);
+      font-weight: 800; letter-spacing: -1.5px; line-height: 1.08; margin-bottom: 10px;
+      background: linear-gradient(120deg, #c084fc 0%, #818cf8 40%, #38bdf8 80%, #c084fc 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      filter: drop-shadow(0 0 18px rgba(124,58,237,.55));
+      animation: shimmer 4s linear infinite;
+    }
+    @keyframes shimmer { to { background-position: 200% center; } }
+
+    .role {
+      font-size: 11px; font-weight: 700; letter-spacing: 3.5px;
+      text-transform: uppercase; color: #06b6d4; margin-bottom: 18px; opacity: .9;
+    }
+
+    .tagline {
+      font-size: 15px; line-height: 1.65; color: rgba(255,255,255,.5); margin-bottom: 32px;
+    }
+    .tagline strong { color: rgba(255,255,255,.82); font-weight: 500; }
+
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.1), transparent);
+      margin-bottom: 28px;
+    }
+
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 36px; }
+    .pill {
+      padding: 5px 13px; border-radius: 100px;
+      font-size: 11px; font-weight: 500; letter-spacing: .3px;
+      color: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.09);
+      background: rgba(255,255,255,.04);
+    }
+
+    .socials { display: flex; gap: 14px; justify-content: center; margin-bottom: 32px; }
+    .social-link {
+      display: flex; align-items: center; justify-content: center;
+      width: 54px; height: 54px; border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.05);
+      color: rgba(255,255,255,.55); text-decoration: none;
+      transition: transform .35s cubic-bezier(.34,1.56,.64,1), background .25s, border-color .25s, color .25s, box-shadow .25s;
+    }
+    .social-link svg { width: 24px; height: 24px; fill: currentColor; }
+    .social-link:hover { transform: translateY(-5px) scale(1.12); }
+    .social-link.telegram:hover {
+      background: rgba(0,136,204,.18); border-color: rgba(0,136,204,.6);
+      color: #29b6f6; box-shadow: 0 8px 28px rgba(0,136,204,.35);
+    }
+
+    .btn-wrap { display: inline-block; position: relative; }
+    .btn-wrap::before {
+      content: ''; position: absolute; inset: -5px; border-radius: 100px;
+      border: 1.5px solid rgba(124,58,237,.45);
+      animation: ringPulse 2.4s ease-in-out infinite; pointer-events: none;
+    }
+    @keyframes ringPulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0;transform:scale(1.07)} }
+    .btn {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 15px 36px; border-radius: 100px;
+      font-size: 15.5px; font-weight: 600; letter-spacing: .2px;
+      color: #fff; text-decoration: none;
+      background: linear-gradient(130deg, #7c3aed 0%, #2563eb 100%);
+      transition: transform .3s cubic-bezier(.34,1.56,.64,1), box-shadow .3s;
+      box-shadow: 0 4px 22px rgba(124,58,237,.45);
+    }
+    .btn:hover { transform: translateY(-3px) scale(1.04); box-shadow: 0 10px 36px rgba(124,58,237,.65); }
+    .btn:active { transform: scale(.97); }
+    .btn svg { transition: transform .3s; }
+    .btn:hover svg { transform: translateX(3px); }
+
+    @media (max-width: 500px) {
+      .card { padding: 40px 24px 36px; }
+      .social-link { width: 50px; height: 50px; border-radius: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <div class="grid"></div>
+
+  <div class="card">
+    <div class="avatar-wrap">
+      <div class="avatar-glow"></div>
+      <div class="avatar">АВ</div>
+    </div>
+
+    <h1 class="name">Андрей Волошин</h1>
+    <div class="role">AI-интегратор · Ведущий мероприятий</div>
+    <p class="tagline">
+      Помогаю бизнесу <strong>зарабатывать больше</strong><br>
+      с помощью искусственного интеллекта.<br>
+      Веду <strong>корпоративы, свадьбы</strong> и деловые события.
+    </p>
+
+    <div class="divider"></div>
+
+    <div class="pills">
+      <span class="pill">AI-стратегия</span>
+      <span class="pill">Автоматизация</span>
+      <span class="pill">Свадьбы</span>
+      <span class="pill">Корпоративы</span>
+    </div>
+
+    <div class="socials">
+      <a href="https://t.me/Andrey_Voloshin" class="social-link telegram" target="_blank" rel="noopener" title="Telegram">
+        <svg viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+      </a>
+    </div>
+
+    <div class="btn-wrap">
+      <a href="https://t.me/Andrey_Voloshin" class="btn" target="_blank" rel="noopener">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        <span>Написать мне</span>
+      </a>
+    </div>
+  </div>
+</body>
+</html>
